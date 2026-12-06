@@ -2,13 +2,13 @@
 
 ## 1. Objetivo y orden de cálculo
 
-El objetivo es calcular cómo evoluciona la temperatura del plasma confinado y cómo se distribuye el calor que llega a la primera pared y al divertor. Se resuelve un equilibrio magnético estacionario y, sobre esa geometría, un problema térmico transitorio. Las incógnitas térmicas son la temperatura del plasma y las temperaturas de cuatro sólidos independientes: primera pared de flujo térmico normal (FW o NHF), blanco vertical interior (IVT), domo extendido y blanco vertical exterior (OVT).
+El objetivo es calcular cómo evoluciona la temperatura del plasma confinado y cómo se distribuye el calor que llega a la primera pared y al divertor. Se resuelve un equilibrio magnético estacionario y, sobre esa geometría, un problema térmico transitorio. Las incógnitas térmicas son la temperatura del plasma y las temperaturas de cuatro sólidos independientes: primera pared (*First Wall*, FW) de flujo térmico normal (*Normal Heat Flux*, NHF), blanco vertical interior (*Inner Vertical Target*, IVT), domo extendido y blanco vertical exterior (*Outer Vertical Target*, OVT).
 
 El cálculo sigue este orden:
 
-1. Resolver Grad–Shafranov con frontera libre. Obtener el flujo poloidal, el campo magnético dentro y fuera del plasma, el eje magnético, el punto X y la última superficie cerrada de flujo (LCFS).
+1. Resolver Grad–Shafranov con frontera libre. Obtener el flujo poloidal, el campo magnético dentro y fuera del plasma, el eje magnético, el punto X y la última superficie cerrada de flujo (*Last Closed Flux Surface*, LCFS).
 2. Construir el dominio térmico del plasma. Asignar la densidad y la temperatura inicial a partir de los perfiles de entrada.
-3. Con el equilibrio fijo, calcular los datos espaciales reutilizables: proyección de corriente para el calentamiento óhmico, perfil de depósito ECRH, peso de la Robin en la LCFS, trayectorias abiertas, primeros impactos y áreas receptoras.
+3. Con el equilibrio fijo, calcular los datos espaciales reutilizables: proyección de corriente para el calentamiento óhmico, perfil de depósito del calentamiento por resonancia ciclotrónica electrónica (*Electron Cyclotron Resonance Heating*, ECRH), peso de la Robin en la LCFS, trayectorias abiertas, primeros impactos y áreas receptoras.
 4. Resolver la ecuación transitoria del plasma. En cada estado térmico se evalúan las conductividades, las fuentes y las dos potencias de salida: la que atraviesa la LCFS y la que se emite como radiación.
 5. Distribuir ambas potencias sobre las superficies receptoras. Entregar a cada sólido la carga superficial que le corresponde.
 6. Resolver la conducción transitoria multicapa con refrigeración por agua. Obtener los campos de temperatura, la energía almacenada, la potencia extraída por el agua y el balance global.
@@ -21,7 +21,7 @@ El acoplamiento térmico es unidireccional desde el plasma hacia los sólidos. L
 - El plasma es deuterio totalmente ionizado, con igual densidad de electrones e iones y una temperatura común. La densidad puede variar de un punto a otro, pero en cada punto permanece fija durante el transitorio.
 - La ecuación de energía del plasma considera almacenamiento y conducción anisotrópica.
 - El plasma recibe energía por calentamiento óhmico y ECRH. La pérdida radiativa volumétrica considerada es la radiación de frenado.
-- Una condición Robin relaciona la temperatura en la LCFS con el flujo de calor que la atraviesa. En el SOL se reparte la potencia resultante siguiendo las líneas abiertas del campo, sin resolver otra temperatura ni almacenar energía. Cada banda entrega la mitad de su potencia en cada sentido del campo.
+- Una condición Robin relaciona la temperatura en la LCFS con el flujo de calor que la atraviesa. En la región de líneas de campo abiertas (*Scrape-Off Layer*, SOL) se reparte la potencia resultante siguiendo las líneas abiertas del campo, sin resolver otra temperatura ni almacenar energía. Cada banda entrega la mitad de su potencia en cada sentido del campo.
 - La radiación que sale del plasma se reparte uniformemente por unidad de área expuesta, con absorción efectiva unitaria.
 - La primera pared y las tres piezas del divertor se representan mediante sólidos equivalentes con contacto térmico perfecto entre sus capas. La refrigeración se calcula con agua monofásica a temperatura y presión prescritas.
 
@@ -59,12 +59,17 @@ Aquí $d\ell$ es arco en el plano $R,Z$. $\int_{\Omega}(\cdot)\,dV$ y $\int_{\Ga
 | Temperatura | $T$ | K |
 | Energía térmica por partícula usada en las leyes de plasma | $\theta=k_BT$ | J |
 | Densidad numérica de una especie | $n$ | $\mathrm{m^{-3}}$ |
-| Campo magnético y densidad de corriente | $\mathbf B,\mathbf J$ | T, $\mathrm{A/m^2}$ |
-| Conductividad térmica y capacidad calorífica específica | $k,c_p$ | $\mathrm{W/(m\,K)}$, $\mathrm{J/(kg\,K)}$ |
+| Campo magnético | $\mathbf B$ | T |
+| Densidad de corriente eléctrica | $\mathbf J$ | $\mathrm{A/m^2}$ |
+| Conductividad térmica | $k$ | $\mathrm{W/(m\,K)}$ |
+| Capacidad calorífica específica | $c_p$ | $\mathrm{J/(kg\,K)}$ |
 | Fuente o pérdida volumétrica | $S$ | $\mathrm{W/m^3}$ |
-| Vector de flujo térmico y flujo normal por área | $\mathbf q,q''$ | $\mathrm{W/m^2}$ |
-| Potencia y energía almacenada | $P,U$ | W, J |
+| Vector de densidad de flujo de calor | $\mathbf q$ | $\mathrm{W/m^2}$ |
+| Densidad de flujo de calor normal | $q''$ | $\mathrm{W/m^2}$ |
+| Potencia | $P$ | W |
+| Energía almacenada | $U$ | J |
 | Coeficiente de intercambio por área | $h$ o $H$ | $\mathrm{W/(m^2\,K)}$ |
+
 
 Por convención, $`q_{\mathrm{sep}}^{\prime\prime}>0`$ indica calor que sale del plasma y $`q_{\mathrm{in},j}^{\prime\prime}>0`$ indica calor que entra al sólido.
 
@@ -99,7 +104,7 @@ En el H5, `/mesh/r` contiene las coordenadas $(R,Z)$ en metros, `/mesh/lc` conti
 
 ### 4.1. Flujo, campo y corriente
 
-La incógnita del equilibrio es $\psi$, el flujo magnético poloidal por radián. El flujo poloidal total correspondiente es $2\pi\psi$. En una geometría axisimétrica, $\psi=R A_\phi$, donde $R$ es la distancia al eje de la máquina y $A_\phi$ es la componente toroidal del potencial vector magnético $\mathbf A$. Este potencial es un campo auxiliar relacionado con el campo magnético por $\mathbf B=\nabla\times\mathbf A$. Se usa la convención COCOS 7, con $\phi$ creciente en sentido antihorario visto desde arriba. En este caso $I_p>0$, $B_\phi>0$ y $\psi$ decrece del eje magnético a la separatriz [1], [2].
+La incógnita del equilibrio es $\psi$, el flujo magnético poloidal por radián. El flujo poloidal total correspondiente es $2\pi\psi$. En una geometría axisimétrica, $\psi=R A_\phi$, donde $R$ es la distancia al eje de la máquina y $A_\phi$ es la componente toroidal del vector de potencial magnético $\mathbf A$. Este potencial es un campo auxiliar relacionado con el campo magnético por $\mathbf B=\nabla\times\mathbf A$. Se usa la convención COCOS 7, con $\phi$ creciente en sentido antihorario visto desde arriba. En este caso $I_p>0$, $B_\phi>0$ y $\psi$ decrece del eje magnético a la separatriz [1], [2].
 
 En el plasma se define $F(\psi)=RB_\phi$. Las componentes del campo son
 
@@ -173,7 +178,7 @@ Las corrientes de las bobinas se toman del caso de referencia de TokaMaker [3]. 
 
 Para calcular la corriente equivalente se usan los valores de $N_{\mathrm{eff}}$ de la tabla. El valor `nturns=1` que aparece en los metadatos de la malla corresponde a la representación de las bobinas en el archivo. Las bobinas VSU y VSL tienen corriente prescrita nula en este escenario, por lo que $I_{\mathrm{eff}}=0$ para ambas.
 
-La región 1 de la malla delimita la zona donde se busca el plasma. Al resolver el equilibrio se obtiene la última superficie cerrada de flujo (LCFS). La parte de la región 1 encerrada por esa superficie forma el dominio confinado $\Omega_p$, donde se aplica la densidad de corriente del plasma. En el resto de la región 1 se usa $J_\phi=0$. Las regiones 2 a 6 corresponden a `AIR`, `VACUUM1`, `VACUUM2`, `VV1` y `VV2`, respectivamente. En este escenario también se usa $J_\phi=0$ en esas cinco regiones.
+La región 1 de la malla delimita la zona donde se busca el plasma. Al resolver el equilibrio se obtiene la LCFS. La parte de la región 1 encerrada por esa superficie forma el dominio confinado $\Omega_p$, donde se aplica la densidad de corriente del plasma. En el resto de la región 1 se usa $J_\phi=0$. Las regiones 2 a 6 corresponden a `AIR`, `VACUUM1`, `VACUUM2`, `VV1` y `VV2`, respectivamente. En este escenario también se usa $J_\phi=0$ en esas cinco regiones.
 
 ### 4.4. Fronteras y núcleo de Green
 
@@ -460,7 +465,7 @@ La integral se evalúa a lo largo de la LCFS hasta llegar al punto X por cada la
 
 ### 7.2. Primer impacto y reparto por banda
 
-En el SOL (*scrape-off layer*) se sigue el recorrido de la potencia hasta las superficies sólidas. El modelo supone que esta región no almacena energía, por lo que el reparto se calcula sin resolver una temperatura propia del SOL. Primero se integra el flujo saliente sobre toda la LCFS. Después se distribuye la potencia obtenida entre bandas de lanzamiento en el plano medio exterior y se sigue cada banda hasta su primer impacto en ambos sentidos del campo, como muestra la figura 4.
+En el SOL se sigue el recorrido de la potencia hasta las superficies sólidas. El modelo supone que esta región no almacena energía, por lo que el reparto se calcula sin resolver una temperatura propia del SOL. Primero se integra el flujo saliente sobre toda la LCFS. Después se distribuye la potencia obtenida entre bandas de lanzamiento en el plano medio exterior y se sigue cada banda hasta su primer impacto en ambos sentidos del campo, como muestra la figura 4.
 
 ![Recorrido de una línea abierta desde el plano medio exterior hasta dos primeros impactos](figuras/mapeo.svg)
 
