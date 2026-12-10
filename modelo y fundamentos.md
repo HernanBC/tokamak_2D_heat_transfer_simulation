@@ -2,13 +2,13 @@
 
 ## 1. Objetivo y orden de cálculo
 
-El objetivo es calcular cómo evoluciona la temperatura del plasma confinado y cómo se distribuye el calor que llega a la primera pared y al divertor. Se resuelve un equilibrio magnético estacionario y, sobre esa geometría, un problema térmico transitorio. Las incógnitas térmicas son la temperatura del plasma y las temperaturas de cuatro sólidos independientes: primera pared de flujo térmico normal (FW o NHF), blanco vertical interior (IVT), domo extendido y blanco vertical exterior (OVT).
+El objetivo es calcular cómo evoluciona la temperatura del plasma confinado y cómo se distribuye el calor que llega a la primera pared y al divertor. Se resuelve un equilibrio magnético estacionario y, sobre esa geometría, un problema térmico transitorio. Las incógnitas térmicas son la temperatura del plasma y las temperaturas de cuatro sólidos independientes: primera pared (*First Wall*, FW) de flujo térmico normal (*Normal Heat Flux*, NHF), blanco vertical interior (*Inner Vertical Target*, IVT), domo extendido y blanco vertical exterior (*Outer Vertical Target*, OVT).
 
 El cálculo sigue este orden:
 
-1. Resolver Grad–Shafranov con frontera libre. Obtener el flujo poloidal, el campo magnético dentro y fuera del plasma, el eje magnético, el punto X y la última superficie cerrada de flujo (LCFS).
+1. Resolver Grad–Shafranov con frontera libre. Obtener el flujo poloidal, el campo magnético dentro y fuera del plasma, el eje magnético, el punto X y la última superficie cerrada de flujo (*Last Closed Flux Surface*, LCFS).
 2. Construir el dominio térmico del plasma. Asignar la densidad y la temperatura inicial a partir de los perfiles de entrada.
-3. Con el equilibrio fijo, calcular los datos espaciales reutilizables: proyección de corriente para el calentamiento óhmico, perfil de depósito ECRH, peso de la Robin en la LCFS, trayectorias abiertas, primeros impactos y áreas receptoras.
+3. Con el equilibrio fijo, calcular los datos espaciales reutilizables: proyección de corriente para el calentamiento óhmico, perfil de depósito del calentamiento por resonancia ciclotrónica electrónica (*Electron Cyclotron Resonance Heating*, ECRH), peso de la Robin en la LCFS, trayectorias abiertas, primeros impactos y áreas receptoras.
 4. Resolver la ecuación transitoria del plasma. En cada estado térmico se evalúan las conductividades, las fuentes y las dos potencias de salida: la que atraviesa la LCFS y la que se emite como radiación.
 5. Distribuir ambas potencias sobre las superficies receptoras. Entregar a cada sólido la carga superficial que le corresponde.
 6. Resolver la conducción transitoria multicapa con refrigeración por agua. Obtener los campos de temperatura, la energía almacenada, la potencia extraída por el agua y el balance global.
@@ -21,7 +21,7 @@ El acoplamiento térmico es unidireccional desde el plasma hacia los sólidos. L
 - El plasma es deuterio totalmente ionizado, con igual densidad de electrones e iones y una temperatura común. La densidad puede variar de un punto a otro, pero en cada punto permanece fija durante el transitorio.
 - La ecuación de energía del plasma considera almacenamiento y conducción anisotrópica.
 - El plasma recibe energía por calentamiento óhmico y ECRH. La pérdida radiativa volumétrica considerada es la radiación de frenado.
-- Una condición Robin relaciona la temperatura en la LCFS con el flujo de calor que la atraviesa. En el SOL se reparte la potencia resultante siguiendo las líneas abiertas del campo, sin resolver otra temperatura ni almacenar energía. Cada banda entrega la mitad de su potencia en cada sentido del campo.
+- Una condición Robin relaciona la temperatura en la LCFS con el flujo de calor que la atraviesa. En la región de líneas de campo abiertas (*Scrape-Off Layer*, SOL) se reparte la potencia resultante siguiendo las líneas abiertas del campo, sin resolver otra temperatura ni almacenar energía. Cada banda entrega la mitad de su potencia en cada sentido del campo.
 - La radiación que sale del plasma se reparte uniformemente por unidad de área expuesta, con absorción efectiva unitaria.
 - La primera pared y las tres piezas del divertor se representan mediante sólidos equivalentes con contacto térmico perfecto entre sus capas. La refrigeración se calcula con agua monofásica a temperatura y presión prescritas.
 
@@ -59,11 +59,15 @@ Aquí $d\ell$ es arco en el plano $R,Z$. $\int_{\Omega}(\cdot)\,dV$ y $\int_{\Ga
 | Temperatura | $T$ | K |
 | Energía térmica por partícula usada en las leyes de plasma | $\theta=k_BT$ | J |
 | Densidad numérica de una especie | $n$ | $\mathrm{m^{-3}}$ |
-| Campo magnético y densidad de corriente | $\mathbf B,\mathbf J$ | T, $\mathrm{A/m^2}$ |
-| Conductividad térmica y capacidad calorífica específica | $k,c_p$ | $\mathrm{W/(m\,K)}$, $\mathrm{J/(kg\,K)}$ |
+| Campo magnético | $\mathbf B$ | T |
+| Densidad de corriente eléctrica | $\mathbf J$ | $\mathrm{A/m^2}$ |
+| Conductividad térmica | $k$ | $\mathrm{W/(m\,K)}$ |
+| Capacidad calorífica específica | $c_p$ | $\mathrm{J/(kg\,K)}$ |
 | Fuente o pérdida volumétrica | $S$ | $\mathrm{W/m^3}$ |
-| Vector de flujo térmico y flujo normal por área | $\mathbf q,q''$ | $\mathrm{W/m^2}$ |
-| Potencia y energía almacenada | $P,U$ | W, J |
+| Vector de densidad de flujo de calor | $\mathbf q$ | $\mathrm{W/m^2}$ |
+| Densidad de flujo de calor normal | $q''$ | $\mathrm{W/m^2}$ |
+| Potencia | $P$ | W |
+| Energía almacenada | $U$ | J |
 | Coeficiente de intercambio por área | $h$ o $H$ | $\mathrm{W/(m^2\,K)}$ |
 
 Por convención, $`q_{\mathrm{sep}}^{\prime\prime}>0`$ indica calor que sale del plasma y $`q_{\mathrm{in},j}^{\prime\prime}>0`$ indica calor que entra al sólido.
@@ -99,7 +103,7 @@ En el H5, `/mesh/r` contiene las coordenadas $(R,Z)$ en metros, `/mesh/lc` conti
 
 ### 4.1. Flujo, campo y corriente
 
-La incógnita del equilibrio es $\psi$, el flujo magnético poloidal por radián. El flujo poloidal total correspondiente es $2\pi\psi$. En una geometría axisimétrica, $\psi=R A_\phi$, donde $R$ es la distancia al eje de la máquina y $A_\phi$ es la componente toroidal del potencial vector magnético $\mathbf A$. Este potencial es un campo auxiliar relacionado con el campo magnético por $\mathbf B=\nabla\times\mathbf A$. Se usa la convención COCOS 7, con $\phi$ creciente en sentido antihorario visto desde arriba. En este caso $I_p>0$, $B_\phi>0$ y $\psi$ decrece del eje magnético a la separatriz [1], [2].
+La incógnita del equilibrio es $\psi$, el flujo magnético poloidal por radián. El flujo poloidal total correspondiente es $2\pi\psi$. En una geometría axisimétrica, $\psi=R A_\phi$, donde $R$ es la distancia al eje de la máquina y $A_\phi$ es la componente toroidal del vector de potencial magnético $\mathbf A$. Este potencial es un campo auxiliar relacionado con el campo magnético por $\mathbf B=\nabla\times\mathbf A$. Se usa la convención COCOS 7, con $\phi$ creciente en sentido antihorario visto desde arriba. En este caso $I_p>0$, $B_\phi>0$ y $\psi$ decrece del eje magnético a la separatriz [1], [2].
 
 En el plasma se define $F(\psi)=RB_\phi$. Las componentes del campo son
 
@@ -173,7 +177,7 @@ Las corrientes de las bobinas se toman del caso de referencia de TokaMaker [3]. 
 
 Para calcular la corriente equivalente se usan los valores de $N_{\mathrm{eff}}$ de la tabla. El valor `nturns=1` que aparece en los metadatos de la malla corresponde a la representación de las bobinas en el archivo. Las bobinas VSU y VSL tienen corriente prescrita nula en este escenario, por lo que $I_{\mathrm{eff}}=0$ para ambas.
 
-La región 1 de la malla delimita la zona donde se busca el plasma. Al resolver el equilibrio se obtiene la última superficie cerrada de flujo (LCFS). La parte de la región 1 encerrada por esa superficie forma el dominio confinado $\Omega_p$, donde se aplica la densidad de corriente del plasma. En el resto de la región 1 se usa $J_\phi=0$. Las regiones 2 a 6 corresponden a `AIR`, `VACUUM1`, `VACUUM2`, `VV1` y `VV2`, respectivamente. En este escenario también se usa $J_\phi=0$ en esas cinco regiones.
+La región 1 de la malla delimita la zona donde se busca el plasma. Al resolver el equilibrio se obtiene la LCFS. La parte de la región 1 encerrada por esa superficie forma el dominio confinado $\Omega_p$, donde se aplica la densidad de corriente del plasma. En el resto de la región 1 se usa $J_\phi=0$. Las regiones 2 a 6 corresponden a `AIR`, `VACUUM1`, `VACUUM2`, `VV1` y `VV2`, respectivamente. En este escenario también se usa $J_\phi=0$ en esas cinco regiones.
 
 ### 4.4. Fronteras y núcleo de Green
 
@@ -460,7 +464,7 @@ La integral se evalúa a lo largo de la LCFS hasta llegar al punto X por cada la
 
 ### 7.2. Primer impacto y reparto por banda
 
-En el SOL (*scrape-off layer*) se sigue el recorrido de la potencia hasta las superficies sólidas. El modelo supone que esta región no almacena energía, por lo que el reparto se calcula sin resolver una temperatura propia del SOL. Primero se integra el flujo saliente sobre toda la LCFS. Después se distribuye la potencia obtenida entre bandas de lanzamiento en el plano medio exterior y se sigue cada banda hasta su primer impacto en ambos sentidos del campo, como muestra la figura 4.
+En el SOL se sigue el recorrido de la potencia hasta las superficies sólidas. El modelo supone que esta región no almacena energía, por lo que el reparto se calcula sin resolver una temperatura propia del SOL. Primero se integra el flujo saliente sobre toda la LCFS. Después se distribuye la potencia obtenida entre bandas de lanzamiento en el plano medio exterior y se sigue cada banda hasta su primer impacto en ambos sentidos del campo, como muestra la figura 4.
 
 ![Recorrido de una línea abierta desde el plano medio exterior hasta dos primeros impactos](figuras/mapeo.svg)
 
@@ -618,25 +622,38 @@ Esa simplificación también afecta el almacenamiento de energía. Para una mism
 
 ## 9. Propiedades de los sólidos
 
-Las temperaturas que reciben las funciones están en K, $k$ en $\mathrm{W/(m\,K)}$, $c_p$ en $\mathrm{J/(kg\,K)}$ y $\rho$ en $\mathrm{kg/m^3}$. Las leyes de W, Cu y CuCrZr proceden de las entradas de materiales del ejemplo SALAMANDER/TMAP8 [15]. Para el acero se usa la tabla de Rego [17, apéndice A.3, tabla 26].
+Las temperaturas que reciben las funciones están en K, $k$ en $\mathrm{W/(m\,K)}$, $c_p$ en $\mathrm{J/(kg\,K)}$ y $\rho$ en $\mathrm{kg/m^3}$. Las leyes de Cu y CuCrZr proceden de las entradas de materiales del ejemplo SALAMANDER/TMAP8 [15]. La del W procede de las expresiones recomendadas por Tolias [22], válidas hasta la fusión. Para el acero se usa la tabla de Rego [17, apéndice A.3, tabla 26].
 
 | Material | $\rho$ constante ($\mathrm{kg/m^3}$) | Intervalo de las propiedades |
 |---|---:|---|
-| W | 19300 | $293<T<2500\ \mathrm K$ |
+| W | 19300 | $293<T<3695\ \mathrm K$ (fusión) |
 | Cu puro equivalente al OFCu | 8960 | $293<T<873\ \mathrm K$ |
 | CuCrZr | 8900 | $293<T<927\ \mathrm K$ |
 | 316L(N)-IG | 7942.2 | $293.15\le T\le1073.15\ \mathrm K$ |
 
-**Tungsteno.**
+**Tungsteno.** Se usan las expresiones de Tolias [22] para el W sólido, que reúnen las medidas recopiladas por White y Minges, el ajuste de conductividad de Hust y Lankford y las medidas por pulso cerca de la fusión. Son válidas desde temperatura ambiente hasta la fusión, $T_m=3695\ \mathrm K$:
 
 ```math
-\begin{aligned}
-k_{\mathrm W}(T)&=241-0.290T+2.54\times10^{-4}T^2
--1.03\times10^{-7}T^3+1.52\times10^{-11}T^4,\\
-c_{p,\mathrm W}(T)&=116+0.0711T-6.58\times10^{-5}T^2
-+3.24\times10^{-8}T^3-5.45\times10^{-12}T^4 .
-\end{aligned}
+k_{\mathrm W}(T)=149.441-45.466\times10^{-3}T+13.193\times10^{-6}T^2
+-1.484\times10^{-9}T^3+\frac{3.866\times10^{6}}{T^2} .
 ```
+
+Tolias da la capacidad calorífica en $\mathrm{J/(mol\,K)}$. Se pasa a $\mathrm{J/(kg\,K)}$ dividiendo por la masa molar $M_{\mathrm W}=0.18384\ \mathrm{kg/mol}$:
+
+```math
+c_{p,\mathrm W}(T)=\frac1{M_{\mathrm W}}\times
+\left\{\begin{array}{ll}
+21.868372+8.068661\times10^{-3}T-3.756196\times10^{-6}T^2
++1.075862\times10^{-9}T^3+\dfrac{1.406637\times10^{4}}{T^2}, & T\le3080\ \mathrm K,\\[2mm]
+2.022+1.315\times10^{-2}T, & 3080\le T<3695\ \mathrm K .
+\end{array}\right.
+```
+
+Los dos tramos coinciden en 3080 K dentro de $2\times10^{-5}$ en valor relativo. En la fusión la ley da $k_{\mathrm W}\simeq87.0\ \mathrm{W/(m\,K)}$ y $c_{p,\mathrm W}\simeq275\ \mathrm{J/(kg\,K)}$.
+
+La densidad del W se mantiene constante en $19300\ \mathrm{kg/m^3}$. La ley de Tolias para $\rho(T)$ bajaría un 5 % hasta 2800 K, pero la malla es fija y no representa la dilatación. Con $\rho$ variable cambiaría la masa de W de cada pieza. Con $\rho$ constante, la masa se conserva y $\rho c_p$ sigue la capacidad calorífica de Tolias.
+
+*Desviación respecto de la versión anterior de este documento.* Antes se usaban los polinomios de [15], válidos en $293<T<2500\ \mathrm K$. Con ellos, el W del IVT salía de rango en $t\approx0.95\ \mathrm s$ por el pico de $P_{\mathrm{SOL}}$. Fuera de ese intervalo no se pueden extrapolar: a 3695 K darían el triple de conductividad y un tercio de capacidad calorífica. Por eso se sustituyeron por la ley de Tolias en todo el intervalo, sin empalme. A 2500 K la ley nueva da un 9 % más de $k$ y de $c_p$ que la anterior.
 
 **Cobre.** En las entradas activas de [15] el ajuste lineal corresponde a conductividad y el cúbico a capacidad calorífica:
 
@@ -668,7 +685,7 @@ c_{p,\mathrm{Cu}}(T)=316+0.318T-3.49\times10^{-4}T^2+1.66\times10^{-7}T^3 .
 | 700 | 23.69 | 613 |
 | 800 | 25.12 | 634 |
 
-El modelo excluye fusión, cambio de fase del sólido y degradación de materiales.
+El modelo excluye fusión, cambio de fase del sólido y degradación de materiales. Si algún nodo de W llega a $T_m=3695\ \mathrm K$, el cálculo se detiene: no se modela calor latente, metal líquido ni ablación.
 
 ## 10. Refrigeración
 
@@ -701,6 +718,8 @@ b_{\mathrm{exp}}=0.028\ \mathrm m .
 El coeficiente $h_{\mathrm{mojado}}$ describe el intercambio de calor por cada metro cuadrado de pared interior del tubo en contacto con el agua. Para trasladarlo a la banda de la figura 5a, tomemos un tramo de longitud $L$. En ese tramo, el agua moja un área $\pi D_iL$ y la cara expuesta al plasma tiene un área $b_{\mathrm{exp}}L$. Al dividir las dos áreas se cancela $L$ y queda el factor $\pi D_i/b_{\mathrm{exp}}$. Así se obtiene $h_A$, que expresa el mismo intercambio por metro cuadrado de cara expuesta.
 
 El efecto de la cinta sobre el intercambio ya está incluido en $\mathrm{Nu}_{\mathrm{cinta}}$. El valor $Y=2$ usado para los blancos sigue el caso de El-Morshedy [13] y queda por debajo del intervalo de 2.5 a 9.2 ensayado por Lopina y Bergles [20].
+
+La correlación supone agua monofásica. Si la cara fría de IVT u OVT llega a la saturación, $T_{\mathrm{sat}}=523.508\ \mathrm K$, el cálculo no se detiene, pero informa un aviso. La ley del tubo con cinta no tiene un límite superior propio, a diferencia de la del domo.
 
 | Blanco | $h_{\mathrm{mojado}}$ nominal ($\mathrm{W/(m^2\,K)}$) | $h_A$ nominal ($\mathrm{W/(m^2\,K)}$) |
 |---|---:|---:|
@@ -819,7 +838,7 @@ e_i(T)=\int_{T_f}^{T}c_{p,i}(\vartheta)\,d\vartheta,\qquad
 U_j(t)=\sum_i\int_{\Omega_{j,i}}\rho_i e_i(T_j)\,dV .
 ```
 
-Para el acero, la integral se evalúa por tramos en los nodos de la tabla que atraviese el intervalo de temperatura. Por la regla de la cadena, $\partial_t e_i(T_j)=c_{p,i}(T_j)\partial_tT_j$. Así, la forma débil del sólido con $v_j=1$ da
+Para el acero, la integral se evalúa por tramos en los nodos de la tabla que atraviese el intervalo de temperatura. Para el W se integra analíticamente cada tramo de $c_{p,\mathrm W}$, incluido el término $1/T^2$, cuya primitiva es $-1/T$. Las primitivas se empalman en 3080 K para que $e_{\mathrm W}$ sea continua. Por la regla de la cadena, $\partial_t e_i(T_j)=c_{p,i}(T_j)\partial_tT_j$. Así, la forma débil del sólido con $v_j=1$ da
 
 ```math
 P_{\mathrm{agua},j}=\int_{\Gamma_{\mathrm{agua},j}}
@@ -1132,6 +1151,16 @@ h_{\mathrm{BC}}(T_w-T_f), & \text{canal NHF o cara fría del divertor},\\
 \end{aligned}
 ```
 
+- Propiedades del W [22], con $M_{\mathrm W}=0.18384\ \mathrm{kg/mol}$, $\rho_{\mathrm W}=19300\ \mathrm{kg/m^3}$ y validez $293<T<3695\ \mathrm K$:
+
+```math
+\begin{aligned}
+k_{\mathrm W}&=149.441-45.466\times10^{-3}T+13.193\times10^{-6}T^2-1.484\times10^{-9}T^3+3.866\times10^{6}T^{-2},\\
+M_{\mathrm W}c_{p,\mathrm W}&=21.868372+8.068661\times10^{-3}T-3.756196\times10^{-6}T^2+1.075862\times10^{-9}T^3+1.406637\times10^{4}T^{-2}\quad(T\le3080\ \mathrm K),\\
+M_{\mathrm W}c_{p,\mathrm W}&=2.022+1.315\times10^{-2}T\quad(3080\le T<3695\ \mathrm K).
+\end{aligned}
+```
+
 - Convección en NHF: $\mathrm{Re}=\rho_fv_fD_h/\mu_f$, $\mathrm{Pr}=\mu_fc_{p,f}/k_f$, $\mathrm{Nu}_{\mathrm{base}}=0.023\,\mathrm{Re}^{0.8}\mathrm{Pr}^{0.4}$, $h_{\mathrm{BC}}=k_f\mathrm{Nu}_{\mathrm{base}}/D_h$.
 - Tubo con cinta en IVT y OVT, con $D_h=D_i$ en $\mathrm{Re}$:
 
@@ -1247,3 +1276,5 @@ U&=U_p+\sum_{j\in\mathcal J}U_j,\\
 [20] R. F. Lopina y A. E. Bergles, “Heat Transfer and Pressure Drop in Tape-Generated Swirl Flow of Single-Phase Water,” pp. 434–441, 1969. [DOI](https://doi.org/10.1115/1.3580212).
 
 [21] A. Rybikov et al., “Impact of Brazed Joint Defects on Operability of ITER Divertor Dome Plasma Facing Units,” *Reviews on Advanced Materials and Technologies*, vol. 7, n.º 3, pp. 184–197, 2025. Sección 2, figs. 4–5 y tabla 1. [DOI](https://doi.org/10.17586/2687-0568-2025-7-3-184-197).
+
+[22] P. Tolias, “Analytical expressions for thermophysical properties of solid and liquid tungsten relevant for fusion applications,” *Nuclear Materials and Energy*, vol. 13, pp. 42–57, 2017. Expresiones recomendadas para el sólido: conductividad (ajuste de Hust y Lankford modificado, 300–3695 K) y capacidad calorífica (ajuste de White y Minges hasta 3080 K y tramo lineal hasta 3695 K). [DOI](https://doi.org/10.1016/j.nme.2017.08.002), [arXiv:1703.06302](https://arxiv.org/abs/1703.06302).
